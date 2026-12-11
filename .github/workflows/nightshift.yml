@@ -1,0 +1,47 @@
+name: Night Shift
+
+# The night shift: GitHub Actions wakes the agent once a night (23:00 KST),
+# the scan runs inside a fresh Archil microVM next to the persistent disk,
+# and the morning report is committed back to this repo before the team
+# wakes up. workflow_dispatch lets you run it on demand for demos.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 14 * * *" # 14:00 UTC = 23:00 KST
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightshift
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install archil
+
+      - name: Run the night shift on Archil
+        env:
+          ARCHIL_API_KEY: ${{ secrets.ARCHIL_API_KEY }}
+          ARCHIL_REGION: aws-us-east-1
+        run: python run_nightshift.py
+
+      - name: File the morning report in the repo
+        run: |
+          DATE=$(date -u +%F)
+          mkdir -p reports
+          cp morning-report.md "reports/nightshift-${DATE}.md"
+          git config user.name "nightshift-agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports
+          git diff --cached --quiet || git commit -m "nightshift: morning report ${DATE}"
+          git push

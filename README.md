@@ -9,6 +9,20 @@ Built for the [Archil Holiday Hackathon](https://archil.com) — and, more
 importantly, built the way we actually run it: this is the nightly pipeline
 behind our support-program hunting, not a demo toy.
 
+## Demo
+
+A 60-second cut of one night: the agent scans the feeds, hits `0 NEW`
+against its own memory, and leaves the morning report on the disk.
+
+[![AGENT NIGHT SHIFT](thumbnail-1280x720.jpg)](reel-player.html)
+
+- **60s demo** — `reel-colab/out-60.mp4` (kept out of git: 56 MB)
+- **15s shortcut** — `reel-colab/out-15.mp4`
+- **Local player** — open `reel-player.html` in a browser: the reel with
+  chapter markers, plus the night's summary and morning report alongside
+- **Thumbnail** — `thumbnail-1280x720.jpg`
+- [ ] YouTube link — added at submission
+
 ## Why Archil is the whole point
 
 The agent has **no server of its own**:

@@ -2,3 +2,5 @@ morning-report.md
 __pycache__/
 *.pyc
 .DS_Store
+reel-colab/
+finalpass-qa/

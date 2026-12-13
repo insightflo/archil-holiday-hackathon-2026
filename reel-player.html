@@ -60,7 +60,8 @@
     align-items: start;
   }
 
-  .player video {
+  .player video,
+  .player iframe {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -68,6 +69,7 @@
     border: 1px solid var(--surface);
     border-radius: 12px;
   }
+  .player iframe { border: 0; }
   .chapters {
     display: flex;
     flex-wrap: wrap;
@@ -126,6 +128,13 @@
   .stats .l  { color: var(--ink); }
   .stats .hit { color: var(--accent); }
   .stats .done { color: var(--ink2); }
+  .note {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: -8px 0 0;
+  }
 
   .report h2 {
     font-family: var(--mono);
@@ -186,19 +195,22 @@
       </div>
 
       <pre class="stats"><span class="l">7 public feeds</span>
-<span class="l">479 items scanned tonight</span>
-<span class="hit">= 4 keyword hits, 0 NEW (deduped against 4 remembered)</span>
+<span class="l">482 items scanned tonight</span>
+<span class="hit">= 6 keyword hits, 1 NEW (deduped against 8 remembered)</span>
 <span class="done">nightshift done — memory persists on the Archil disk.</span></pre>
+      <p class="note">This demo run was manually triggered with workflow_dispatch; the same workflow is scheduled for 23:00 KST.</p>
 
       <section class="report">
         <h2>Morning report</h2>
-        <pre># Night Shift Report — 2026-12-11
+        <pre># Night Shift Report — 2026-12-13
 
-Ran at 2026-12-11 08:23 UTC inside a fresh Archil microVM.
-Memory: **4 items seen** across previous nights (0 new tonight).
+Ran at 2026-12-13 01:05 UTC inside a fresh Archil microVM.
+Memory: **9 items seen** across previous nights (1 new tonight).
 
-No new support programs / hackathons matched tonight.
-The agent will scan again tomorrow night.</pre>
+## 1. We fact-checked 24 ‘free credits for developers.’ Six didn’t survive.
+- source: dev.to/startups · published: 2026-12-12
+- matched: credit, credits
+- link: https://dev.to/wsrwangpixel/we-fact-checked-24-free-credits-for-developers-six-didnt-survive-335l</pre>
       </section>
 
       <a class="repo" href="https://github.com/insightflo/archil-holiday-hackathon-2026">github.com/insightflo/archil-holiday-hackathon-2026</a>
@@ -209,10 +221,10 @@ The agent will scan again tomorrow night.</pre>
 <script>
   // ─────────────────────────────────────────────────────────────
   // Video source. 기본값: repo 루트 기준 상대경로(로컬 클론에서 재생).
-  // 제출 시 YouTube URL로 교체 — VIDEO_SRC를 공개 링크로 바꾸거나
-  // <video>를 YouTube iframe embed로 대체한다.
+  // 제출 시 YouTube URL로 교체 — 이 스크립트는 YouTube watch/embed/shorts
+  // URL을 받으면 자동으로 IFrame API 플레이어로 전환한다.
   // ─────────────────────────────────────────────────────────────
-  const VIDEO_SRC = "reel-colab/out-60.mp4";
+  const VIDEO_SRC = "https://youtu.be/GEudw5dqAbI";
 
   // Chapter markers — approximate cue times (60s cut)
   const CHAPTERS = [
@@ -224,35 +236,88 @@ The agent will scan again tomorrow night.</pre>
     { name: "endcard", t: 51 },
   ];
 
-  const video = document.getElementById("reel");
-  video.src = VIDEO_SRC;
-
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
   const bar = document.getElementById("chapters");
-  CHAPTERS.forEach((c) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chapter";
-    b.setAttribute("aria-label", `Seek to chapter ${c.name} at ${fmt(c.t)}`);
-    const name = document.createElement("span");
-    name.textContent = c.name;
-    const time = document.createElement("span");
-    time.className = "t";
-    time.textContent = fmt(c.t);
-    b.append(name, time);
-    b.addEventListener("click", () => {
-      video.currentTime = c.t;
+
+  function buildChapters(seek) {
+    CHAPTERS.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chapter";
+      b.setAttribute("aria-label", `Seek to chapter ${c.name} at ${fmt(c.t)}`);
+      const name = document.createElement("span");
+      name.textContent = c.name;
+      const time = document.createElement("span");
+      time.className = "t";
+      time.textContent = fmt(c.t);
+      b.append(name, time);
+      b.addEventListener("click", () => seek(c.t));
+      bar.appendChild(b);
+    });
+  }
+
+  function markActive(seconds) {
+    let idx = 0;
+    CHAPTERS.forEach((c, i) => { if (seconds >= c.t) idx = i; });
+    [...bar.children].forEach((el, i) => el.classList.toggle("active", i === idx));
+  }
+
+  function youtubeId(src) {
+    const m = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : null;
+  }
+
+  function initLocalVideo() {
+    const video = document.getElementById("reel");
+    video.src = VIDEO_SRC;
+    buildChapters((t) => {
+      video.currentTime = t;
       if (video.paused) video.play();
     });
-    bar.appendChild(b);
-  });
+    video.addEventListener("timeupdate", () => markActive(video.currentTime));
+  }
 
-  video.addEventListener("timeupdate", () => {
-    let idx = 0;
-    CHAPTERS.forEach((c, i) => { if (video.currentTime >= c.t) idx = i; });
-    [...bar.children].forEach((el, i) => el.classList.toggle("active", i === idx));
-  });
+  function initYouTube(videoId) {
+    const original = document.getElementById("reel");
+    const mount = document.createElement("div");
+    mount.id = "reel";
+    original.replaceWith(mount);
+
+    let player = null;
+    let ready = false;
+    const create = () => {
+      player = new YT.Player(mount, {
+        videoId,
+        playerVars: { rel: 0 },
+        events: {
+          onReady: () => {
+            ready = true;
+            window.setInterval(() => {
+              if (player && typeof player.getCurrentTime === "function") markActive(player.getCurrentTime());
+            }, 500);
+          },
+        },
+      });
+    };
+
+    buildChapters((t) => {
+      if (!ready || !player) return;
+      player.seekTo(t, true);
+      player.playVideo();
+    });
+
+    if (window.YT && window.YT.Player) {
+      create();
+    } else {
+      window.onYouTubeIframeAPIReady = create;
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+  }
+
+  const yt = youtubeId(VIDEO_SRC);
+  if (yt) initYouTube(yt); else initLocalVideo();
 </script>
 </body>
 </html>

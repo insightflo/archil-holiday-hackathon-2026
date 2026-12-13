@@ -11,17 +11,17 @@ behind our support-program hunting, not a demo toy.
 
 ## Demo
 
-A 60-second cut of one night: the agent scans the feeds, hits `0 NEW`
+A 60-second cut of one night: the agent scans the feeds, dedupes what it finds
 against its own memory, and leaves the morning report on the disk.
 
-[![AGENT NIGHT SHIFT](thumbnail-1280x720.jpg)](reel-player.html)
+[![AGENT NIGHT SHIFT](thumbnail-1280x720.jpg)](https://youtu.be/GEudw5dqAbI)
 
-- **60s demo** — `reel-colab/out-60.mp4` (kept out of git: 56 MB)
-- **15s shortcut** — `reel-colab/out-15.mp4`
+- **60s demo** — [YouTube (unlisted)](https://youtu.be/GEudw5dqAbI); source file `reel-colab/out-60.mp4` is kept out of git
+- **15s shortcut** — [YouTube (unlisted)](https://youtu.be/OyGiH6fkTbI); source file `reel-colab/out-15.mp4` is kept out of git
 - **Local player** — open `reel-player.html` in a browser: the reel with
   chapter markers, plus the night's summary and morning report alongside
 - **Thumbnail** — `thumbnail-1280x720.jpg`
-- [ ] YouTube link — added at submission
+- [x] YouTube link — https://youtu.be/GEudw5dqAbI
 
 ## Why Archil is the whole point
 
@@ -52,21 +52,27 @@ That's the "night shift" story in one sentence.
 07:00 KST   the team reads the morning report over coffee
 ```
 
-Example stdout from a real run:
+Example stdout from the demo workflow run (manually triggered with
+`workflow_dispatch`; the same workflow is scheduled for 23:00 KST):
 
 ```text
-nightshift 2026-12-11 08:12 UTC — scanning 7 sources
+nightshift 2026-12-13 01:05 UTC — scanning 7 sources
   · dev.to/hackathon: 12 items scanned
+  · dev.to/startups: 12 items scanned
   · aws-startups-blog: 400 items scanned
   · github-blog: 10 items scanned
-  ...
-= 38 keyword hits, 0 NEW (deduped against 38 remembered)
-report → /mnt/archil/reports/2026-12-11.md
+  · google-dev-blog: 20 items scanned
+  · techcrunch: 20 items scanned
+  · hacker-news-front: 8 items scanned
+= 6 keyword hits, 1 NEW (deduped against 8 remembered)
+report → /mnt/archil/reports/2026-12-13.md
 nightshift done — memory persists on the Archil disk.
 ```
 
-`0 NEW` against `38 remembered` is the proof the memory is real: this was a
-second run in a brand-new microVM, and it had already seen everything.
+`1 NEW` against `8 remembered` is the proof the memory is real: the fresh
+microVM remembered eight earlier items and still found one new one. The memory
+ledger in the committed reports grows 4 → 8 → 9 items across 2026-12-11 to
+2026-12-13.
 
 ## Repo layout
 

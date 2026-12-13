@@ -132,5 +132,5 @@ included GitHub Actions workflow takes over the alarm clock.
 - [x] Public repo with README on what it does and how to run it
 - [x] Unattended, real usage: the same pipeline style we use for our daily
       support-program hunting
-- [ ] Demo video (in progress)
-- [ ] X post (in progress)
+- [x] Demo video — [60-second cut](https://youtu.be/GEudw5dqAbI)
+- [x] X post — [entry post](https://x.com/inflo7777/status/2131954904705143118)
